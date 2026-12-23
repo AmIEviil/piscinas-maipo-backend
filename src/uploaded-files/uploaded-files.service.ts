@@ -53,18 +53,13 @@ export class UploadedFilesService {
       results,
     );
 
-    const files: UploadedFiles[] = [];
-    for (const fileRecord of results) {
-      const fileDetails = await this.googleDriveService.generateViewLink(
-        String(fileRecord.driveId),
-      );
-      const fileWithUrl = {
+    return Promise.all(
+      results.map(async (fileRecord) => ({
         ...fileRecord,
-        driveUrl: fileDetails,
-      };
-      files.push(fileWithUrl);
-    }
-
-    return files;
+        driveUrl: await this.googleDriveService.generateViewLink(
+          String(fileRecord.driveId),
+        ),
+      })),
+    );
   }
 }

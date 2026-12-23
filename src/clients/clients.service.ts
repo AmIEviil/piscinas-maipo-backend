@@ -11,6 +11,7 @@ import { MaintenanceTemporality } from './entities/frecuency-maintenance';
 import { FilterClientsDto } from './dto/FilterClients.dto';
 import { CreateClientDto } from './dto/CreateClient.dto';
 import { ObservacionesService } from '../observaciones/observaciones.service';
+import { Observaciones } from '../observaciones/entity/observaciones.entity';
 import { getValorCampoTipoExtendido } from '../utils/extendedLabel.utils';
 import { UpdateCampoDto } from './dto/Campos.dto';
 import { UpdateClientDto } from './dto/UpdateClient.dto';
@@ -501,14 +502,19 @@ export class ClientsService {
 
     const clients = await query.getMany();
 
-    const clientsWithObservations = await Promise.all(
-      clients.map(async (client) => {
-        const observaciones = await this.observacionesService.findByRegistroId(
-          client.id,
-        );
-        return { ...client, observaciones };
-      }),
-    );
+    // Una sola consulta para todo el listado, no una por cliente.
+    const observacionesPorCliente = new Map<string, Observaciones[]>();
+    for (const observacion of await this.observacionesService.findByRegistroIds(
+      clients.map((client) => client.id),
+    )) {
+      const previas = observacionesPorCliente.get(observacion.registro_id);
+      if (previas) previas.push(observacion);
+      else observacionesPorCliente.set(observacion.registro_id, [observacion]);
+    }
+    const clientsWithObservations = clients.map((client) => ({
+      ...client,
+      observaciones: observacionesPorCliente.get(client.id) ?? [],
+    }));
 
     // === AGRUPAR POR DÍA ===
     const grouped: Record<string, Client[]> = {};
