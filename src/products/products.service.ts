@@ -37,7 +37,6 @@ export class ProductsService {
   }
 
   async findByFilters(filters: FilterProductDto): Promise<Product[]> {
-    console.log('Filters received:', filters);
     const query = this.productRepository
       .createQueryBuilder('product')
       .innerJoinAndSelect('product.tipo', 'tipo')
@@ -70,7 +69,6 @@ export class ProductsService {
     >();
 
     for (const product of products) {
-      console.log('Processing product:', product);
       const nombre = product.nombre ?? 'Sin tipo';
 
       const disponibles = product.cant_disponible ?? 0;
@@ -88,13 +86,6 @@ export class ProductsService {
       const current = metricsMap.get(nombre)!;
       current.disponibles += disponibles;
       current.usados += usados;
-
-      const disponiblesAfterUsage = disponibles + usados;
-      if (disponiblesAfterUsage != product.cant_disponible) {
-        await this.productRepository.update(product.id, {
-          cant_disponible: disponiblesAfterUsage - usados,
-        });
-      }
     }
 
     return Array.from(metricsMap.entries()).map(([tipo, data]) => ({

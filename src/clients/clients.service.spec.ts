@@ -241,10 +241,14 @@ describe('ClientsService historial', () => {
   let clientRepo: {
     create: jest.Mock;
     merge: jest.Mock;
+    createQueryBuilder: jest.Mock;
     manager: { transaction: jest.Mock };
   };
   let historial: { registrarCambios: jest.Mock; registrarCreacion: jest.Mock };
-  let observaciones: { createObservacion: jest.Mock };
+  let observaciones: {
+    createObservacion: jest.Mock;
+    findByRegistroIds: jest.Mock;
+  };
 
   const id = '11111111-1111-1111-1111-111111111111';
   const userId = '22222222-2222-2222-2222-222222222222';
@@ -257,6 +261,7 @@ describe('ClientsService historial', () => {
       ),
     };
     clientRepo = {
+      createQueryBuilder: jest.fn(),
       create: jest.fn((datos: object) => ({ ...datos })),
       merge: jest.fn(
         (destino: object, ...origen: object[]) =>
@@ -272,7 +277,10 @@ describe('ClientsService historial', () => {
       registrarCambios: jest.fn().mockResolvedValue(0),
       registrarCreacion: jest.fn().mockResolvedValue(undefined),
     };
-    observaciones = { createObservacion: jest.fn() };
+    observaciones = {
+      createObservacion: jest.fn(),
+      findByRegistroIds: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -288,6 +296,28 @@ describe('ClientsService historial', () => {
     }).compile();
 
     service = module.get<ClientsService>(ClientsService);
+  });
+
+  it('findByFilters trae las observaciones en una consulta y las reparte por cliente', async () => {
+    const qb = {
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      getMany: jest.fn().mockResolvedValue([
+        { id: 'a', dia_mantencion: 'Martes' },
+        { id: 'b', dia_mantencion: 'Lunes' },
+      ]),
+    };
+    const nota = { registro_id: 'a', detalle: 'nota' };
+    clientRepo.createQueryBuilder.mockReturnValue(qb);
+    observaciones.findByRegistroIds.mockResolvedValue([nota]);
+
+    const resultado = await service.findByFilters({} as never);
+
+    expect(observaciones.findByRegistroIds).toHaveBeenCalledTimes(1);
+    expect(Object.keys(resultado)).toEqual(['Lunes', 'Martes']);
+    expect(resultado).toEqual({
+      Lunes: [{ id: 'b', dia_mantencion: 'Lunes', observaciones: [] }],
+      Martes: [{ id: 'a', dia_mantencion: 'Martes', observaciones: [nota] }],
+    });
   });
 
   it('update registra solo los campos que cambiaron, con origen ficha y el userId', async () => {

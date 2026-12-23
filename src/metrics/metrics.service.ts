@@ -20,45 +20,50 @@ export class MetricsService {
     // El contenedor corre en UTC, así que toISOString() adelanta el día a
     // partir de las 20:00 de Chile: a esa hora "hoy" pasaba a ser mañana,
     // realizadas daba 0 y todas las mantenciones aparecían como faltantes.
-    // Se calcula la fecha en la zona del negocio y se instancia al mediodía
-    // para que el Date no vuelva a cruzar el día en ninguna zona horaria.
+    // Se calcula la fecha en la zona del negocio y se compara como texto para
+    // que no vuelva a cruzar el día en ninguna zona horaria.
     const hoy = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Santiago',
     }).format(new Date());
-    const fechaHoy = new Date(`${hoy}T12:00:00`);
 
-    const results: {
-      dia: string;
-      programadas: number;
-      realizadas: number;
-      faltantes: number;
-    }[] = [];
+    type TotalPorDia = { dia: string; total: string };
 
-    for (const dia of diasSemana) {
-      // Solo clientes activos: un cliente dado de baja ya no tiene mantención
-      // programada, pero seguía sumando a programadas y a faltantes.
-      const programadas = await this.clientRepo.count({
-        where: { dia_mantencion: dia, isActive: true },
-      });
+    // Solo clientes activos: un cliente dado de baja ya no tiene mantención
+    // programada, pero seguía sumando a programadas y a faltantes.
+    const [programadasPorDia, realizadasPorDia] = await Promise.all([
+      this.clientRepo
+        .createQueryBuilder('c')
+        .select('c.dia_mantencion', 'dia')
+        .addSelect('COUNT(*)', 'total')
+        .where('c.isActive = true')
+        .groupBy('c.dia_mantencion')
+        .getRawMany<TotalPorDia>(),
+      this.maintenanceRepo
+        .createQueryBuilder('m')
+        .innerJoin('m.client', 'c')
+        .select('c.dia_mantencion', 'dia')
+        .addSelect('COUNT(*)', 'total')
+        .where('m.fechaMantencion = :hoy', { hoy })
+        .andWhere('m.realizada = true')
+        .andWhere('c.isActive = true')
+        .groupBy('c.dia_mantencion')
+        .getRawMany<TotalPorDia>(),
+    ]);
 
-      const realizadas = await this.maintenanceRepo.count({
-        where: {
-          fechaMantencion: fechaHoy,
-          realizada: true,
-          client: { dia_mantencion: dia, isActive: true },
-        },
-        relations: ['client'],
-      });
+    // COUNT llega como texto desde Postgres.
+    const totalDe = (filas: TotalPorDia[], dia: string) =>
+      Number(filas.find((fila) => fila.dia === dia)?.total ?? 0);
 
-      results.push({
+    return diasSemana.map((dia) => {
+      const programadas = totalDe(programadasPorDia, dia);
+      const realizadas = totalDe(realizadasPorDia, dia);
+      return {
         dia,
         programadas,
         realizadas,
         faltantes: Math.max(programadas - realizadas, 0),
-      });
-    }
-
-    return results;
+      };
+    });
   }
 
   // Mantenciones totales en la semana actual

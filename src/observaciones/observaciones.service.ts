@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Observaciones } from './entity/observaciones.entity';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 
 @Injectable()
 export class ObservacionesService {
@@ -20,6 +20,12 @@ export class ObservacionesService {
 
   findByRegistroId(registro_id: string): Promise<Observaciones[]> {
     return this.observacionesRepository.find({ where: { registro_id } });
+  }
+
+  findByRegistroIds(registroIds: string[]): Promise<Observaciones[]> {
+    return this.observacionesRepository.find({
+      where: { registro_id: In(registroIds) },
+    });
   }
 
   async createObservacion(
