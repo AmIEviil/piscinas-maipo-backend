@@ -25,7 +25,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
-  @Throttle({ default: { ttl: 900_000, limit: 5 } })
+  @Throttle({ default: { ttl: 900_000, limit: 10 } })
   @Post('login')
   async loginUser(@Body() loginUserDto: LoginUserDto) {
     return this.authService.login(loginUserDto);

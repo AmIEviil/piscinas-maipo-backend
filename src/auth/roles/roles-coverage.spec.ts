@@ -23,6 +23,7 @@ import { UploadedFilesController } from '../../uploaded-files/uploaded-files.con
 import { UsersController } from '../../users/users.controller';
 import { VehiclesController } from '../../vehicles/vehicles.controller';
 import { NotificationsController } from '../../notifications/notifications.controller';
+import { AlertasController } from '../../alertas/alertas.controller';
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 type Ctrl = Function;
@@ -50,6 +51,7 @@ const CONTROLLERS: Ctrl[] = [
   UsersController,
   VehiclesController,
   NotificationsController,
+  AlertasController,
 ];
 
 function archivosController(dir: string): string[] {
@@ -128,6 +130,7 @@ describe('cobertura de roles en controllers', () => {
     [ClientsController, 'findHistorial'],
     [RepairsController, 'createRepair'],
     [RepairsController, 'deleteRepair'],
+    [AlertasController, 'update'],
   ])('%p.%s NO permite Tecnico', (ctrl, metodo) => {
     const roles = rolesEfectivos(ctrl as Ctrl, metodo);
     expect(roles.length).toBeGreaterThan(0);

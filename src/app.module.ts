@@ -29,19 +29,20 @@ import { MailModule } from './mail/mail.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { GlobalJwtAuthGuard } from './auth/guards/global-jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
+import { AlertasModule } from './alertas/alertas.module';
+import { ipCliente } from './utils/ip-cliente';
+import type { Request } from 'express';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    ThrottlerModule.forRoot([
-      {
-        name: 'global',
-        ttl: 60_000,
-        limit: 120,
-      },
-    ]),
+    ThrottlerModule.forRoot({
+      // Sin `name`: los @Throttle({ default }) solo pisan al limite "default".
+      throttlers: [{ ttl: 60_000, limit: 120 }],
+      getTracker: (req) => ipCliente(req as Request),
+    }),
     TypeOrmModule.forRoot({
       type: 'postgres',
       host: process.env.DB_HOST,
@@ -81,6 +82,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
     VehiclesModule,
     MailModule,
     NotificationsModule,
+    AlertasModule,
   ],
   controllers: [AppController, ObservacionesController],
   providers: [

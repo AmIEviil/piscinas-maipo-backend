@@ -5,6 +5,8 @@ import { ProductsService } from '../products/products.service';
 import { PagosService } from '../pagos/pagos.service';
 import { UsersService } from '../users/users.service';
 import { MaintenanceService } from '../maintenance/maintenance.service';
+import { AlertasService } from '../alertas/alertas.service';
+import { hoyEnChile } from '../utils/fecha-chile';
 
 @Injectable()
 export class TasksService {
@@ -16,6 +18,7 @@ export class TasksService {
     private readonly pagosService: PagosService,
     private readonly usersService: UsersService,
     private readonly maintenanceService: MaintenanceService,
+    private readonly alertasService: AlertasService,
   ) {}
 
   @Cron(CronExpression.EVERY_2_HOURS, { timeZone: 'America/Santiago' })
@@ -41,6 +44,7 @@ export class TasksService {
   @Cron('0 8 * * *', { timeZone: 'America/Santiago' })
   async handleLowStockAlert() {
     try {
+      if (!(await this.alertasService.estaActiva('stock_bajo'))) return;
       const [products, adminEmails] = await Promise.all([
         this.productsService.getLowStockProducts(),
         this.usersService.findAdminEmails(),
@@ -64,6 +68,7 @@ export class TasksService {
   @Cron('0 8 * * *', { timeZone: 'America/Santiago' })
   async handlePendingAccountsAlert() {
     try {
+      if (!(await this.alertasService.estaActiva('cuentas_pendientes'))) return;
       const [pendingClients, adminEmails] = await Promise.all([
         this.maintenanceService.findClientsWithPendingPayments(),
         this.usersService.findAdminEmails(),
@@ -87,7 +92,8 @@ export class TasksService {
   @Cron('0 23 * * 1-5', { timeZone: 'America/Santiago' })
   async handleDailyMaintenanceSummary() {
     try {
-      const today = new Date();
+      if (!(await this.alertasService.estaActiva('resumen_diario'))) return;
+      const today = hoyEnChile();
       const [maintenances, adminEmails] = await Promise.all([
         this.maintenanceService.findByDate(today),
         this.usersService.findAdminEmails(),
@@ -110,24 +116,22 @@ export class TasksService {
   @Cron('0 21 * * 0', { timeZone: 'America/Santiago' })
   async handleWeeklyMaintenanceSummary() {
     try {
-      const today = new Date();
+      if (!(await this.alertasService.estaActiva('resumen_mantenciones')))
+        return;
+      const today = hoyEnChile();
 
       // Current week: Mon–Sun (today is Sunday)
       const weekStart = new Date(today);
       weekStart.setDate(today.getDate() - 6); // last Monday
-      weekStart.setHours(0, 0, 0, 0);
 
       const weekEnd = new Date(today);
-      weekEnd.setHours(23, 59, 59, 999);
 
       // Next week: next Mon–Fri
       const nextWeekStart = new Date(today);
       nextWeekStart.setDate(today.getDate() + 1); // Monday
-      nextWeekStart.setHours(0, 0, 0, 0);
 
       const nextWeekEnd = new Date(today);
       nextWeekEnd.setDate(today.getDate() + 5); // Friday
-      nextWeekEnd.setHours(23, 59, 59, 999);
 
       const [
         thisWeekMaintenances,
@@ -163,15 +167,21 @@ export class TasksService {
   @Cron('0 9 1 * *', { timeZone: 'America/Santiago' })
   async handleMonthlyConsolidation() {
     try {
-      const now = new Date();
+      if (!(await this.alertasService.estaActiva('consolidado_mensual')))
+        return;
+      const now = hoyEnChile();
       const firstOfLastMonth = new Date(
         now.getFullYear(),
         now.getMonth() - 1,
         1,
+        12,
       );
-      const lastOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-      firstOfLastMonth.setHours(0, 0, 0, 0);
-      lastOfLastMonth.setHours(23, 59, 59, 999);
+      const lastOfLastMonth = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        0,
+        12,
+      );
 
       const [maintenances, productUsage, pendingClients, adminEmails] =
         await Promise.all([
@@ -203,6 +213,12 @@ export class TasksService {
   @Cron('0 8 * * 1', { timeZone: 'America/Santiago' })
   async handleWeeklyNotifications() {
     try {
+      const [enviarPagos, enviarResumen] = await Promise.all([
+        this.alertasService.estaActiva('pagos_recientes'),
+        this.alertasService.estaActiva('resumen_semanal'),
+      ]);
+      if (!enviarPagos && !enviarResumen) return;
+
       const [products, recentPayments, adminEmails] = await Promise.all([
         this.productsService.getLowStockProducts(),
         this.pagosService.findRecentPayments(),
@@ -215,15 +231,20 @@ export class TasksService {
       );
 
       await Promise.all([
-        this.mailService.sendPendingPaymentsAlert(recentPayments, adminEmails),
-        this.mailService.sendWeeklySummary(
-          {
-            lowStockCount: products.length,
-            recentPaymentsCount: recentPayments.length,
-            recentPaymentsTotal,
-          },
-          adminEmails,
-        ),
+        enviarPagos &&
+          this.mailService.sendPendingPaymentsAlert(
+            recentPayments,
+            adminEmails,
+          ),
+        enviarResumen &&
+          this.mailService.sendWeeklySummary(
+            {
+              lowStockCount: products.length,
+              recentPaymentsCount: recentPayments.length,
+              recentPaymentsTotal,
+            },
+            adminEmails,
+          ),
       ]);
 
       this.logger.log('✅ Weekly notifications sent');

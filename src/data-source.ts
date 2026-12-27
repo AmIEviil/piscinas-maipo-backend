@@ -18,6 +18,7 @@ import { RevestimientoImagen } from './revestimientos/entities/revestimiento-ima
 import { UploadedFiles } from './uploaded-files/entities/uploaded-files.entity';
 import { ComprobantePago } from './pagos/entities/comprobante-pago.entity';
 import { PushSubscriptionEntity } from './notifications/entities/push-subscription.entity';
+import { AlertaCorreo } from './alertas/entities/alerta-correo.entity';
 
 dotenv.config();
 
@@ -47,6 +48,7 @@ export const AppDataSource = new DataSource({
     UploadedFiles,
     ComprobantePago,
     PushSubscriptionEntity,
+    AlertaCorreo,
   ],
   migrations: [__dirname + '/migrations/*{.ts,.js}'],
 });

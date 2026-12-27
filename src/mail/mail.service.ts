@@ -10,6 +10,10 @@ export class MailService {
 
   constructor(private readonly mailerService: MailerService) {}
 
+  estaConfigurado(): boolean {
+    return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+  }
+
   async sendAccountActivation(user: {
     first_name: string;
     last_name: string;
