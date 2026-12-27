@@ -1,5 +1,6 @@
 import {
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   Column,
   ManyToOne,
@@ -14,6 +15,7 @@ export class Maintenance {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Index('IDX_maintenance_fecha')
   @Column({ name: 'fecha_mantencion', type: 'date' })
   fechaMantencion: Date;
 
@@ -26,6 +28,7 @@ export class Maintenance {
   @Column({ name: 'valor_mantencion', type: 'int' })
   valor_mantencion: number;
 
+  @Index('IDX_maintenance_client')
   @ManyToOne(() => Client, (c) => c.mantenciones, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'client_id' })
   client: Client;

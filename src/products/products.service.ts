@@ -5,6 +5,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { ProductType } from './entities/product-type';
 import { FilterProductDto } from './dto/FilterProduct.dto';
 import { ProductHistory } from './entities/product-history';
+import { MaintenanceProduct } from '../maintenance/entities/maintenance-product.entity';
 
 /**
  * Fila cruda de getWeeklyProductUsage. Sin este tipo, getRawMany() devuelve
@@ -59,44 +60,39 @@ export class ProductsService {
   }
 
   async getProductMetrics() {
-    const products = await this.productRepository.find({
-      relations: ['tipo', 'mantenimientos'],
+    // Lo usado se suma por producto antes de unir: uniendo las filas de
+    // mantenciones directamente, el stock se contaria una vez por cada una.
+    const filas = await this.productRepository
+      .createQueryBuilder('p')
+      .leftJoin(
+        (sub) =>
+          sub
+            .select('mp.product_id', 'product_id')
+            .addSelect('SUM(mp.cantidad)', 'usados')
+            .from(MaintenanceProduct, 'mp')
+            .groupBy('mp.product_id'),
+        'uso',
+        'uso.product_id = p.id',
+      )
+      .select('p.nombre', 'nombre')
+      .addSelect('COALESCE(SUM(p.cant_disponible), 0)', 'disponibles')
+      .addSelect('COALESCE(SUM(uso.usados), 0)', 'usados')
+      .groupBy('p.nombre')
+      .orderBy('p.nombre', 'ASC')
+      .getRawMany<{ nombre: string; disponibles: string; usados: string }>();
+
+    return filas.map((fila) => {
+      const disponibles = Number(fila.disponibles);
+      const usados = Number(fila.usados);
+      const total = usados + disponibles;
+      return {
+        tipo: fila.nombre,
+        disponibles,
+        usados,
+        porcentaje_utilizado:
+          total > 0 ? Math.round((usados / total) * 100) : 0,
+      };
     });
-
-    const metricsMap = new Map<
-      string,
-      { disponibles: number; usados: number }
-    >();
-
-    for (const product of products) {
-      const nombre = product.nombre ?? 'Sin tipo';
-
-      const disponibles = product.cant_disponible ?? 0;
-
-      const usados =
-        product.mantenimientos?.reduce(
-          (sum, m) => sum + (m.cantidad ?? 0),
-          0,
-        ) ?? 0;
-
-      if (!metricsMap.has(nombre)) {
-        metricsMap.set(nombre, { disponibles: 0, usados: 0 });
-      }
-
-      const current = metricsMap.get(nombre)!;
-      current.disponibles += disponibles;
-      current.usados += usados;
-    }
-
-    return Array.from(metricsMap.entries()).map(([tipo, data]) => ({
-      tipo,
-      disponibles: data.disponibles,
-      usados: data.usados,
-      porcentaje_utilizado:
-        data.usados + data.disponibles > 0
-          ? Math.round((data.usados / (data.usados + data.disponibles)) * 100)
-          : 0,
-    }));
   }
 
   async createProduct(productData: Partial<Product>): Promise<Product> {

@@ -88,17 +88,21 @@ export class PagosService {
       relations: { mantenciones: true },
     });
 
+    const archivos = await this.uploadedFilesService.findByDriveIds(
+      results.map((comprobante) => comprobante.fileId).filter(Boolean),
+    );
+    const archivoPorDriveId = new Map(archivos.map((a) => [a.driveId, a]));
+
     const comprobantes = await Promise.all(
       results.map(async (comprobante) => {
         let viewUrl: string | null = null;
-        let fileInfo: UploadedFiles | null = null;
+        const fileInfo = archivoPorDriveId.get(comprobante.fileId) ?? null;
         try {
-          viewUrl = await this.googleDriveService.generateViewLink(
-            String(comprobante.fileId),
-          );
-          fileInfo = await this.uploadedFilesService.findByDriveId(
-            String(comprobante.fileId),
-          );
+          if (comprobante.fileId) {
+            viewUrl = await this.googleDriveService.generateViewLink(
+              fileInfo ?? { driveId: comprobante.fileId, compartido: false },
+            );
+          }
         } catch (error) {
           console.error(
             `Error obteniendo el enlace de vista para fileId ${comprobante.fileId}:`,

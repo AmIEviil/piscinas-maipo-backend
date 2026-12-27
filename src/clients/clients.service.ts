@@ -100,12 +100,16 @@ export class ClientsService {
       // Despues del save: antes el cliente aun no tenia id y la observacion
       // quedaba con registro_id undefined.
       if (client.observacion) {
-        await this.observacionesService.createObservacion({
-          tipoEntidad: this.tipoEntidad,
-          registro_id: saved.id,
-          detalle: client.observacion,
-          fecha: new Date(),
-        });
+        await this.observacionesService.createObservacion(
+          {
+            tipoEntidad: this.tipoEntidad,
+            registro_id: saved.id,
+            detalle: client.observacion,
+            fecha: new Date(),
+            usuarioId: userId,
+          },
+          manager,
+        );
       }
       return saved;
     });
@@ -137,13 +141,16 @@ export class ClientsService {
       const existing = await manager.findOneBy(Client, { id });
       if (!existing) throw new NotFoundException('Client not found');
       if (dto.observacion) {
-        await this.observacionesService.createObservacion({
-          tipoEntidad: this.tipoEntidad,
-          registro_id: id,
-          detalle: String(dto.observacion),
-          fecha: new Date(),
-          usuarioId: userId,
-        });
+        await this.observacionesService.createObservacion(
+          {
+            tipoEntidad: this.tipoEntidad,
+            registro_id: id,
+            detalle: String(dto.observacion),
+            fecha: new Date(),
+            usuarioId: userId,
+          },
+          manager,
+        );
       }
 
       const antes = snapshotCliente(existing);
@@ -183,12 +190,16 @@ export class ClientsService {
           this.alinearFrecuencia(existing, String(campoDto.valor));
         }
         if (campoDto.campo === 'observacion') {
-          await this.observacionesService.createObservacion({
-            tipoEntidad: this.tipoEntidad,
-            registro_id: clientId,
-            detalle: String(campoDto.valor),
-            fecha: new Date(),
-          });
+          await this.observacionesService.createObservacion(
+            {
+              tipoEntidad: this.tipoEntidad,
+              registro_id: clientId,
+              detalle: String(campoDto.valor),
+              fecha: new Date(),
+              usuarioId: userId,
+            },
+            manager,
+          );
         }
         camposActualizados++;
       }

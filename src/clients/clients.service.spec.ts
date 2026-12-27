@@ -402,7 +402,12 @@ describe('ClientsService historial', () => {
       userId,
     );
     expect(observaciones.createObservacion).toHaveBeenCalledWith(
-      expect.objectContaining({ registro_id: id, detalle: 'nota' }),
+      expect.objectContaining({
+        registro_id: id,
+        detalle: 'nota',
+        usuarioId: userId,
+      }),
+      manager,
     );
   });
 });

@@ -18,6 +18,12 @@ import { RevestimientoImagen } from './revestimientos/entities/revestimiento-ima
 import { UploadedFiles } from './uploaded-files/entities/uploaded-files.entity';
 import { ComprobantePago } from './pagos/entities/comprobante-pago.entity';
 import { PushSubscriptionEntity } from './notifications/entities/push-subscription.entity';
+import { AlertaCorreo } from './alertas/entities/alerta-correo.entity';
+import { Employee } from './empleados/entities/empleado.entity';
+import { EmployeeNote } from './empleados/entities/employee_notes.entity';
+import { Vehicle } from './vehicles/entities/vehicle.entity';
+import { Observaciones } from './observaciones/entity/observaciones.entity';
+import { MigrationAudit } from './migraciones/entities/migration-audit.entity';
 
 dotenv.config();
 
@@ -47,6 +53,12 @@ export const AppDataSource = new DataSource({
     UploadedFiles,
     ComprobantePago,
     PushSubscriptionEntity,
+    AlertaCorreo,
+    Employee,
+    EmployeeNote,
+    Vehicle,
+    Observaciones,
+    MigrationAudit,
   ],
   migrations: [__dirname + '/migrations/*{.ts,.js}'],
 });

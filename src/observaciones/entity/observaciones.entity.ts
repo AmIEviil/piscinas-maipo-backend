@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity()
 export class Observaciones {
@@ -8,6 +8,7 @@ export class Observaciones {
   @Column({ name: 'tipo_entidad', type: 'varchar', length: 100 })
   tipoEntidad: string;
 
+  @Index('IDX_observaciones_registro')
   @Column({ name: 'registro_id', type: 'uuid' })
   registro_id: string;
 

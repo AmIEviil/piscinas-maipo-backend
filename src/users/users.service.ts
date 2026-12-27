@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
+import { ROLES } from '../auth/roles/roles.constants';
 
 @Injectable()
 export class UsersService {
@@ -53,7 +54,7 @@ export class UsersService {
       .createQueryBuilder('user')
       .innerJoin('user.roleUser', 'roleUser')
       .innerJoin('roleUser.role', 'role')
-      .where('role.nombre = :roleName', { roleName: 'admin' })
+      .where('role.nombre = :roleName', { roleName: ROLES.ADMIN })
       .andWhere('user.isActive = :isActive', { isActive: true })
       .andWhere('user.email IS NOT NULL')
       .select(['user.email'])

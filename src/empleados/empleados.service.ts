@@ -90,7 +90,10 @@ export class EmpleadosService {
     if (!empleado) {
       throw new NotFoundException(`Empleado con id ${id} no existe`);
     }
-    Object.assign(empleado, data);
+    // El formulario envia `notas` como texto, no como la relacion.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { notas, ...campos } = data;
+    Object.assign(empleado, campos);
     return this.empleadoRepository.save(empleado);
   }
 

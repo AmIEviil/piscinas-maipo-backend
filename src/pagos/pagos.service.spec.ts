@@ -67,7 +67,7 @@ describe('PagosService', () => {
         },
         {
           provide: UploadedFilesService,
-          useValue: { findByDriveId: jest.fn() },
+          useValue: { findByDriveIds: jest.fn().mockResolvedValue([]) },
         },
       ],
     }).compile();
