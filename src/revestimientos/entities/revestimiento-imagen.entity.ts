@@ -1,5 +1,6 @@
 import {
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   Column,
   ManyToOne,
@@ -18,6 +19,7 @@ export class RevestimientoImagen {
   @Column()
   public_id: string; // ID de Cloudinary para eliminar o actualizar
 
+  @Index('IDX_revestimiento_imagen_revestimiento')
   @ManyToOne(() => Revestimiento, (r) => r.imagenes, {
     onDelete: 'CASCADE',
   })

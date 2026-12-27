@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UploadedFiles } from './entities/uploaded-files.entity';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { GoogleDriveService } from '../google-drive/google-drive.service';
 
 @Injectable()
@@ -26,9 +26,8 @@ export class UploadedFilesService {
     return this.uploadedFilesRepository.findOneBy({ fileId: fileId });
   }
 
-  async findByDriveId(driveId: string): Promise<UploadedFiles | null> {
-    this.logger.log(`Buscando archivo por Drive ID: ${driveId}`);
-    return this.uploadedFilesRepository.findOneBy({ driveId: driveId });
+  findByDriveIds(driveIds: string[]): Promise<UploadedFiles[]> {
+    return this.uploadedFilesRepository.findBy({ driveId: In(driveIds) });
   }
 
   async deleteById(id: string): Promise<void> {
@@ -56,9 +55,7 @@ export class UploadedFilesService {
     return Promise.all(
       results.map(async (fileRecord) => ({
         ...fileRecord,
-        driveUrl: await this.googleDriveService.generateViewLink(
-          String(fileRecord.driveId),
-        ),
+        driveUrl: await this.googleDriveService.generateViewLink(fileRecord),
       })),
     );
   }

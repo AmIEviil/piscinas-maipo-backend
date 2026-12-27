@@ -1,5 +1,6 @@
 import {
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   Column,
   ManyToOne,
@@ -12,6 +13,7 @@ export class Repair {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Index('IDX_repair_client')
   @ManyToOne(() => Client, (c) => c.reparaciones, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'client_id' })
   client: Client;

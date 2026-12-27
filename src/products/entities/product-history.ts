@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -12,6 +13,7 @@ export class ProductHistory {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Index('IDX_product_history_product')
   @ManyToOne(() => Product, (product) => product.historial, {
     nullable: false,
     onDelete: 'CASCADE',

@@ -13,9 +13,6 @@ import { UploadedFiles } from '../uploaded-files/entities/uploaded-files.entity'
 export class GoogleDriveService {
   private readonly driveClient;
 
-  /** Archivos ya compartidos por este proceso: el permiso se crea una vez. */
-  private readonly compartidos = new Set<string>();
-
   constructor(
     @InjectRepository(UploadedFiles)
     private readonly uploadedFilesRepository: Repository<UploadedFiles>,
@@ -119,8 +116,12 @@ export class GoogleDriveService {
     }
   }
 
-  async generateViewLink(fileId: string): Promise<string> {
-    if (!this.compartidos.has(fileId)) {
+  /** Comparte el archivo la primera vez que se ve y recuerda que ya lo hizo. */
+  async generateViewLink({
+    driveId: fileId,
+    compartido,
+  }: Pick<UploadedFiles, 'driveId' | 'compartido'>): Promise<string> {
+    if (!compartido) {
       await this.driveClient.permissions.create({
         fileId,
         requestBody: {
@@ -128,7 +129,10 @@ export class GoogleDriveService {
           type: 'anyone',
         },
       });
-      this.compartidos.add(fileId);
+      await this.uploadedFilesRepository.update(
+        { driveId: fileId },
+        { compartido: true },
+      );
     }
 
     return `https://drive.google.com/file/d/${fileId}/preview`;

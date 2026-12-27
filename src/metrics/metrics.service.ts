@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Client } from '../clients/entities/clients.entity';
 import { Maintenance } from '../maintenance/entities/maintenance.entity';
+import { aClaveFecha } from '../clients/utils/dias.utils';
+import { hoyEnChile } from '../utils/fecha-chile';
 
 @Injectable()
 export class MetricsService {
@@ -22,9 +24,7 @@ export class MetricsService {
     // realizadas daba 0 y todas las mantenciones aparecían como faltantes.
     // Se calcula la fecha en la zona del negocio y se compara como texto para
     // que no vuelva a cruzar el día en ninguna zona horaria.
-    const hoy = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Santiago',
-    }).format(new Date());
+    const hoy = aClaveFecha(hoyEnChile());
 
     type TotalPorDia = { dia: string; total: string };
 
@@ -68,51 +68,41 @@ export class MetricsService {
 
   // Mantenciones totales en la semana actual
   async getWeeklyMetrics() {
-    const today = new Date();
-    const dayOfWeek = today.getDay(); // 0 (domingo) a 6 (sábado)
-
-    const startOfWeek = new Date(today);
-    startOfWeek.setDate(
-      today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1),
-    ); // Lunes
-
+    const startOfWeek = hoyEnChile();
+    // Lunes: getUTCDay() va de 0 (domingo) a 6 (sábado)
+    startOfWeek.setUTCDate(
+      startOfWeek.getUTCDate() - ((startOfWeek.getUTCDay() + 6) % 7),
+    );
     const endOfWeek = new Date(startOfWeek);
-    endOfWeek.setDate(startOfWeek.getDate() + 6); // Domingo
+    endOfWeek.setUTCDate(startOfWeek.getUTCDate() + 6); // Domingo
 
-    const mantenciones = await this.maintenanceRepo.find({
-      where: {
-        fechaMantencion: Between(startOfWeek, endOfWeek),
-      },
-    });
-
-    const realizadas = mantenciones.filter((m) => m.realizada).length;
-
+    const desde = aClaveFecha(startOfWeek);
+    const hasta = aClaveFecha(endOfWeek);
     return {
-      semana: `${startOfWeek.toISOString().split('T')[0]} al ${
-        endOfWeek.toISOString().split('T')[0]
-      }`,
-      programadas: mantenciones.length,
-      realizadas,
-      faltantes: mantenciones.length - realizadas,
+      semana: `${desde} al ${hasta}`,
+      ...(await this.contarMantenciones(desde, hasta)),
     };
   }
 
   // Mantenciones en un rango de fechas (mes)
   async getMonthlyMetrics(from: string, to: string) {
-    const mantenciones = await this.maintenanceRepo.find({
-      where: {
-        fechaMantencion: Between(new Date(from), new Date(to)),
-      },
-    });
-
-    const realizadas = mantenciones.filter((m) => m.realizada).length;
-
     return {
       desde: from,
       hasta: to,
-      programadas: mantenciones.length,
-      realizadas,
-      faltantes: mantenciones.length - realizadas,
+      ...(await this.contarMantenciones(from, to)),
     };
+  }
+
+  private async contarMantenciones(desde: string, hasta: string) {
+    const fila = await this.maintenanceRepo
+      .createQueryBuilder('m')
+      .select('COUNT(*)', 'programadas')
+      .addSelect('COUNT(*) FILTER (WHERE m.realizada = true)', 'realizadas')
+      .where('m.fechaMantencion BETWEEN :desde AND :hasta', { desde, hasta })
+      .getRawOne<{ programadas: string; realizadas: string }>();
+
+    const programadas = Number(fila?.programadas ?? 0);
+    const realizadas = Number(fila?.realizadas ?? 0);
+    return { programadas, realizadas, faltantes: programadas - realizadas };
   }
 }

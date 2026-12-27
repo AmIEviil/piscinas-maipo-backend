@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Observaciones } from './entity/observaciones.entity';
-import { In, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 
 @Injectable()
 export class ObservacionesService {
@@ -28,12 +28,12 @@ export class ObservacionesService {
     });
   }
 
+  /** `manager`: el de la transaccion de quien llama, si tiene una. */
   async createObservacion(
     observacionData: Partial<Observaciones>,
+    manager: EntityManager = this.observacionesRepository.manager,
   ): Promise<Observaciones> {
-    const nuevaObservacion =
-      this.observacionesRepository.create(observacionData);
-    return this.observacionesRepository.save(nuevaObservacion);
+    return manager.save(manager.create(Observaciones, observacionData));
   }
 
   async updateObservacion(

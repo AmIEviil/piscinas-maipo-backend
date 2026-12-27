@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  Index,
   JoinTable,
   ManyToMany,
   PrimaryGeneratedColumn,
@@ -27,6 +28,7 @@ export class ComprobantePago {
   @Column({ type: 'text', nullable: true })
   fileId: string;
 
+  @Index('IDX_comprobante_pago_parent')
   @Column({ type: 'uuid', nullable: false })
   parentId: string;
 
