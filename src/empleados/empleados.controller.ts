@@ -6,6 +6,7 @@ import {
   Logger,
   Param,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { EmpleadosService } from './empleados.service';
@@ -37,8 +38,13 @@ export class EmpleadosController {
     return this.empleadosService.createEmployee(empleadoData);
   }
 
-  @Post(':id')
-  update(@Param('id') id: string, @Body() empleadoData: Employee) {
+  @Put(':id')
+  update(
+    @Param('id') id: string,
+    // Partial: con la clase a secas, el whitelist del ValidationPipe descarta
+    // todos los campos porque la entidad no tiene decoradores de validacion.
+    @Body() empleadoData: Partial<Employee>,
+  ) {
     this.logger.log(`Actualizando empleado con id: ${id}`);
     return this.empleadosService.update(id, empleadoData);
   }
