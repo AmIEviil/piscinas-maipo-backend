@@ -6,12 +6,7 @@ import * as path from 'path';
 export const revestimientoPropuestaTemplate = (data: Revestimiento) => {
   let logoBase64 = '';
   try {
-    // Ajusta esta ruta si tu estructura de carpetas compilada (dist) es diferente.
-    // process.cwd() apunta a la raiz del proyecto donde corre el node process.
-    const logoPath = path.join(
-      process.cwd(),
-      'src/pdf/templates/assets/piscinasElMaipo.svg',
-    );
+    const logoPath = path.join(__dirname, 'assets/piscinasElMaipo.svg');
 
     // Leemos el archivo
     const logoBuffer = fs.readFileSync(logoPath);

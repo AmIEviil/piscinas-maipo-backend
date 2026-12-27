@@ -10,19 +10,27 @@ export class PdfService {
   async generatePdfFromHtml(html: string): Promise<Buffer> {
     const browser = await puppeteer.launch({
       headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      // /dev/shm mide 64 MB en Docker y Chrome se cae al llenarlo.
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+      ],
     });
 
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'networkidle0' });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.evaluateHandle('document.fonts.ready');
 
-    const pdf = await page.pdf({
-      format: 'A4',
-      printBackground: true,
-    });
-    await page.evaluateHandle('document.fonts.ready');
-    await browser.close();
-    return Buffer.from(pdf);
+      const pdf = await page.pdf({
+        format: 'A4',
+        printBackground: true,
+      });
+      return Buffer.from(pdf);
+    } finally {
+      await browser.close();
+    }
   }
 
   async generatePropuestaRevestimientoPdf(
@@ -31,7 +39,6 @@ export class PdfService {
   ): Promise<Buffer | string> {
     const revestimiento =
       await this.revestimientoService.findOne(revestimientoId);
-    console.log(revestimiento);
     const html = revestimientoPropuestaTemplate(revestimiento);
     if (onlyHtml) {
       return html;
